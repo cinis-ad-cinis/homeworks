@@ -36,11 +36,12 @@ public class CustomHashMap<K, V> {
     }
 
     public V put(K key, V value) {
-      int index = getBucketIndex(key);
+      int hash = getHash(key);
+      int index = getBucketIndex(hash, buckets.length);
       
       Node<K, V> currentNode = buckets[index];
       while (currentNode != null) {
-        if (Objects.equals(currentNode.key, key)) {
+        if (currentNode.hash == hash && Objects.equals(currentNode.key, key)) {
           V oldValue = currentNode.value;
           currentNode.value = value;
           return oldValue;
@@ -48,16 +49,17 @@ public class CustomHashMap<K, V> {
         currentNode = currentNode.next;
       }
 
-        addNode(key, value, index);
+        addNode(hash, key, value, index);
         return null;
     }
 
     public V get(K key) {
-      int index = getBucketIndex(key);
+      int hash = getHash(key);
+      int index = getBucketIndex(hash, buckets.length);
 
       Node<K, V> currentNode = buckets[index];
       while (currentNode != null) {
-        if (Objects.equals(currentNode.key, key)) {
+        if (currentNode.hash == hash && Objects.equals(currentNode.key, key)) {
           return currentNode.value;
         }
         currentNode = currentNode.next;
@@ -66,12 +68,13 @@ public class CustomHashMap<K, V> {
     }
 
     public V remove(K key) {
-      int index = getBucketIndex(key);
+      int hash = getHash(key);
+      int index = getBucketIndex(hash, buckets.length);
       Node<K, V> currentNode = buckets[index];
       Node<K, V> prevNode = null;
 
       while (currentNode != null) {
-        if (Objects.equals(currentNode.key, key)) {
+        if (currentNode.hash == hash &&  Objects.equals(currentNode.key, key)) {
           if (prevNode == null) {
             buckets[index] = currentNode.next;
           } else {
@@ -87,15 +90,17 @@ public class CustomHashMap<K, V> {
       return null;
     }
 
-
-    private int getBucketIndex(K key) {
+    private int getHash(K key) {
       if (key == null) return 0;
-      int hashCode = key.hashCode();
-      return Math.abs(hashCode) % buckets.length;
+      int h = key.hashCode();
+      return h ^ (h >>> 16);
     }
 
-    private void addNode(K key, V value, int index) {
-      int hash = key != null ? key.hashCode() : 0;
+    private int getBucketIndex(int hash, int capacity) {
+      return (capacity - 1) & hash;
+    }
+
+    private void addNode(int hash, K key, V value, int index) {
       Node<K, V> newNode = new Node<>(hash, key, value, buckets[index]);
       buckets[index] = newNode;
       size++;
@@ -114,7 +119,7 @@ public class CustomHashMap<K, V> {
       for (Node<K, V> node : oldBuckets) {
         while (node != null) {
           Node<K, V> next = node.next;
-          int newIndex = getBucketIndex(node.key);
+          int newIndex = getBucketIndex(node.hash, newCapacity);
           node.next = buckets[newIndex];
           buckets[newIndex] = node;
           node = next;
